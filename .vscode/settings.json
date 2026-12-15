@@ -1,0 +1,16 @@
+{
+    "chat.editor.preferCopilotHarness": false,
+    "chat.defaultToCopilotHarness": false,
+    "chat.agent.maxRequests": 9999,
+    "chat.mcp.autostart": "newAndOutdated",
+    "azureMcp.enabledServices": [],
+    "azureMcp.serverMode": "namespace",
+    "azureMcp.readOnly": false,
+    "debug.onTaskErrors": "debugAnyway",
+    "files.exclude": {
+        "**/node_modules": true
+    },
+    "search.exclude": {
+        "**/node_modules": true
+    }
+}
