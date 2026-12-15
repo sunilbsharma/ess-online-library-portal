@@ -7,6 +7,7 @@ on:
     paths:
       - "services/online-library-portal/**"
       - ".github/workflows/deploy-pages.yml"
+      - "README.md"
   workflow_dispatch:
 
 permissions:
