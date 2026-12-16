@@ -14,7 +14,7 @@ Create a production build with `npm run build`.
 
 ## GitHub Pages preview
 
-The `Deploy to GitHub Pages` workflow builds the portal and publishes it from the `main` branch. After the first push, enable GitHub Pages for this repository and select **GitHub Actions** as the build and deployment source if it is not already enabled.
+The `Deploy to GitHub Pages` workflow builds the portal and publishes the generated site to the `gh-pages` branch. After the first successful workflow run, open **Settings → Pages**, choose **Deploy from a branch**, then select `gh-pages` and `/(root)`.
 
 The expected site URL is <https://sunilbsharma.github.io/ess-online-library-portal/>.
 
