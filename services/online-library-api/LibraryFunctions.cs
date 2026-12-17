@@ -26,7 +26,19 @@ public sealed class LibraryFunctions
         try
         {
             if (request.Method == "GET" && path == "health")
-                return Results.Json(new { status = "healthy", services = new { catalogue = "online", loans = "online", assistant = "online" } });
+                return Results.Json(new
+                {
+                    status = "healthy",
+                    services = new
+                    {
+                        catalogue = "online",
+                        loans = "online",
+                        assistant = "online",
+                        database = _store.IsDatabaseConfigured
+                            ? (_store.CanReachDatabase() ? "online" : "unreachable")
+                            : "local-json"
+                    }
+                });
 
             if (request.Method == "GET" && path == "catalogue/search")
                 return Results.Json(_store.Search(request.Query["q"].ToString()));

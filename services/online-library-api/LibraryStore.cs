@@ -1,17 +1,22 @@
 using System.Text.Json;
+using Npgsql;
 
 public sealed class LibraryStore
 {
     private readonly string _statePath;
+    private readonly string? _databaseUrl;
     private readonly object _lock = new();
     private State _state;
 
     public LibraryStore()
     {
+        _databaseUrl = Environment.GetEnvironmentVariable("DATABASE_URL")?.Trim();
         _statePath = Environment.GetEnvironmentVariable("LIBRARY_STATE_PATH")
             ?? Path.Combine(AppContext.BaseDirectory, "library-state.json");
         _state = Load();
     }
+
+    public bool IsDatabaseConfigured => !string.IsNullOrEmpty(_databaseUrl);
 
     public IReadOnlyList<Dictionary<string, object?>> Books => _state.Books;
     public IReadOnlyList<Dictionary<string, object?>> Locations => _state.Locations;
@@ -185,23 +190,120 @@ public sealed class LibraryStore
 
     private State Load()
     {
+        if (!string.IsNullOrEmpty(_databaseUrl))
+        {
+            using var connection = OpenDatabase();
+            using (var createCommand = connection.CreateCommand())
+            {
+                createCommand.CommandText = """
+                    CREATE TABLE IF NOT EXISTS library_state (
+                        id integer PRIMARY KEY,
+                        data jsonb NOT NULL,
+                        updated_at timestamptz NOT NULL DEFAULT now()
+                    );
+                    """;
+                createCommand.ExecuteNonQuery();
+            }
+
+            using var readCommand = connection.CreateCommand();
+            readCommand.CommandText = "SELECT data FROM library_state WHERE id = 1;";
+            var storedValue = readCommand.ExecuteScalar();
+            var stored = storedValue switch
+            {
+                string text => text,
+                null => null,
+                _ => storedValue.ToString()
+            };
+            if (!string.IsNullOrEmpty(stored))
+            {
+                return JsonSerializer.Deserialize<State>(stored, JsonOptions()) ?? Seed();
+            }
+
+            var state = Seed();
+            Save(state);
+            return state;
+        }
+
         if (File.Exists(_statePath))
         {
             var json = File.ReadAllText(_statePath);
             return JsonSerializer.Deserialize<State>(json, JsonOptions()) ?? Seed();
         }
-        var state = Seed();
+        var localState = Seed();
         Directory.CreateDirectory(Path.GetDirectoryName(_statePath)!);
-        Save(state);
-        return state;
+        Save(localState);
+        return localState;
     }
 
     private void Save() => Save(_state);
 
     private void Save(State state)
     {
+        if (!string.IsNullOrEmpty(_databaseUrl))
+        {
+            using var connection = OpenDatabase();
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                INSERT INTO library_state (id, data, updated_at)
+                VALUES (1, $1::jsonb, now())
+                ON CONFLICT (id) DO UPDATE
+                SET data = EXCLUDED.data, updated_at = now();
+                """;
+            command.Parameters.AddWithValue(JsonSerializer.Serialize(state, JsonOptions()));
+            command.ExecuteNonQuery();
+            return;
+        }
+
         Directory.CreateDirectory(Path.GetDirectoryName(_statePath)!);
         File.WriteAllText(_statePath, JsonSerializer.Serialize(state, JsonOptions()));
+    }
+
+    public bool CanReachDatabase()
+    {
+        if (!IsDatabaseConfigured) return false;
+        try
+        {
+            using var connection = OpenDatabase();
+            using var command = connection.CreateCommand();
+            command.CommandText = "SELECT 1;";
+            return command.ExecuteScalar() is not null;
+        }
+        catch (NpgsqlException)
+        {
+            return false;
+        }
+    }
+
+    private NpgsqlConnection OpenDatabase()
+    {
+        var connectionString = BuildConnectionString(_databaseUrl!);
+        var connection = new NpgsqlConnection(connectionString);
+        connection.Open();
+        return connection;
+    }
+
+    private static string BuildConnectionString(string databaseUrl)
+    {
+        if (databaseUrl.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase)
+            || databaseUrl.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase))
+        {
+            var uri = new Uri(databaseUrl);
+            var userInfo = uri.UserInfo.Split(':', 2);
+            var database = Uri.UnescapeDataString(uri.AbsolutePath.Trim('/'));
+            var sslMode = "Require";
+            foreach (var parameter in uri.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var pair = parameter.Split('=', 2);
+                if (pair.Length == 2 && pair[0].Equals("sslmode", StringComparison.OrdinalIgnoreCase))
+                {
+                    sslMode = Uri.UnescapeDataString(pair[1]);
+                    break;
+                }
+            }
+            return $"Host={uri.Host};Port={uri.Port};Database={database};Username={Uri.UnescapeDataString(userInfo[0])};Password={Uri.UnescapeDataString(userInfo.Length > 1 ? userInfo[1] : "")};SSL Mode={sslMode};Trust Server Certificate=true";
+        }
+
+        return databaseUrl;
     }
 
     private static JsonSerializerOptions JsonOptions() => new() { PropertyNameCaseInsensitive = true, WriteIndented = true };
