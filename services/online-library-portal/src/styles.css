@@ -124,7 +124,6 @@ button, input, textarea, select { font: inherit; }
 .auth-success { display: grid; gap: 12px; }
 .staff-form { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 12px; padding: 16px; }
 
-.preview-state-switcher { position: fixed; right: 12px; bottom: 12px; z-index: 50; border: 1px solid var(--border); border-radius: 10px; padding: 5px; background: var(--surface-raised); box-shadow: 0 6px 16px rgba(15,23,42,.14); }
 .top-nav [role="tab"] { min-width: max-content; }
 .portal-header [role="toolbar"] { gap: 8px; }
 .page-heading h2 { display: flex; align-items: center; gap: 8px; }
@@ -154,6 +153,4 @@ button, input, textarea, select { font: inherit; }
   .assistant-form { grid-template-columns: 1fr; }
   .message { max-width: 100%; }
   .recommendation-grid { grid-template-columns: 1fr; }
-  .preview-state-switcher { left: 8px; right: 8px; bottom: 8px; }
-  .preview-state-switcher button { flex: 1; }
 }

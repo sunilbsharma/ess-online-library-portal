@@ -4,7 +4,6 @@ import { createDarkTheme, createLightTheme, type BrandVariants } from '@fluentui
 import { BookRegular, BookmarkRegular, BotRegular, BuildingBankRegular, DocumentBulletListRegular, HomeRegular, SignOutRegular, WeatherMoonRegular, WeatherSunnyRegular } from '@fluentui/react-icons';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './AuthContext';
-import { setPreviewState, type PreviewDataState } from '../api/previewState';
 
 const brand: BrandVariants = {
   10: '#0b2e50', 20: '#0d3a64', 30: '#104878', 40: '#145DA0',
@@ -50,15 +49,6 @@ export function AppTheme({ children }: { children: ReactNode }) {
     <FluentProvider theme={resolvedMode === 'dark' ? darkTheme : lightTheme}>
       <div className="app-shell">
         {children}
-        {import.meta.env.DEV && (
-          <Toolbar className="preview-state-switcher" aria-label="Preview data state">
-            {(['data', 'loading', 'empty', 'error'] as PreviewDataState[]).map((state) => (
-              <Button key={state} size="small" appearance={new URLSearchParams(window.location.search).get('previewState') === state ? 'primary' : 'secondary'} onClick={() => setPreviewState(state)}>
-                {state[0].toUpperCase() + state.slice(1)}
-              </Button>
-            ))}
-          </Toolbar>
-        )}
       </div>
     </FluentProvider>
     </ThemeContext.Provider>

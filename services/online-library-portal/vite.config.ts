@@ -8,5 +8,8 @@ export default defineConfig(({ mode }) => ({
     host: true,
     allowedHosts: true,
     strictPort: true,
+    proxy: {
+      '/api': 'http://localhost:7071',
+    },
   },
 }));

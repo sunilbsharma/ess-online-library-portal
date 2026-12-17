@@ -36,10 +36,5 @@ export function useApiData<T>(load: () => Promise<T>, emptyCheck: (value: T) => 
     void run();
   }, [run]);
 
-  useEffect(() => {
-    window.addEventListener('preview-state-change', run);
-    return () => window.removeEventListener('preview-state-change', run);
-  }, [run]);
-
   return { value, status, error, retry: run };
 }

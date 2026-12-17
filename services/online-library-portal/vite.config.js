@@ -9,6 +9,9 @@ export default defineConfig(function (_a) {
             host: true,
             allowedHosts: true,
             strictPort: true,
+            proxy: {
+                '/api': 'http://localhost:7071',
+            },
         },
     });
 });

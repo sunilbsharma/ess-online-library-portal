@@ -1,11 +1,10 @@
 import { useCallback, useState, type FormEvent } from 'react';
 import { Badge, Button, Card, CardHeader, Field, Textarea, Text, Title3, MessageBar, MessageBarBody } from '@fluentui/react-components';
-import { BotRegular, DocumentRegular, SendRegular, WarningRegular } from '@fluentui/react-icons';
+import { BotRegular, DocumentRegular, SendRegular } from '@fluentui/react-icons';
 import { api } from '../api';
 import type { AssistantResponse } from '../api/types';
 import { EmptyState, ErrorState, LoadingState } from '../components/DataStates';
 import { useApiData } from '../hooks/useApiData';
-import { setPreviewState } from '../api/previewState';
 
 export function AssistantPage() {
   const [question, setQuestion] = useState('');
@@ -18,7 +17,7 @@ export function AssistantPage() {
 
   if (status === 'loading') return <div className="page"><LoadingState label="Connecting to the library assistant" /></div>;
   if (status === 'error') return <div className="page"><ErrorState message={loadError ?? 'The assistant could not be reached.'} onRetry={() => void retry()} /></div>;
-  if (status === 'empty') return <div className="page"><EmptyState title="No answer is available yet" description="Ask a question about the catalogue or borrowing policy." action="Show the sample answer" onAction={() => setPreviewState('data')} /></div>;
+  if (status === 'empty') return <div className="page"><EmptyState title="No answer is available yet" description="Ask a question about the catalogue or borrowing policy." action="Try again" onAction={() => void retry()} /></div>;
 
   const ask = async (message: string) => {
     setLoading(true);
@@ -41,7 +40,6 @@ export function AssistantPage() {
   return (
     <div className="page page--wide">
       <div className="page-heading"><BotRegular /><div><Text className="eyebrow">ASK & DISCOVER</Text><Title3>Library Assistant</Title3><Text>Grounded answers about the catalogue and library services.</Text></div></div>
-      <MessageBar intent="warning"><WarningRegular /><MessageBarBody>A source connection was unavailable. Showing approved borrowing policy cached results.</MessageBarBody></MessageBar>
       <div className="assistant-layout">
         <Card>
           <CardHeader header={<Title3>Your conversation</Title3>} action={<Badge>English</Badge>} />
